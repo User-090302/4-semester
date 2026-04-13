@@ -416,9 +416,114 @@ public:
     };
 };
 
+class lab3R{
+public:
+    class Card{
+    private:
+        int cardNominal = 0;
+        string cardRank = "1";
+        char cardSuit = 'S';
+
+    public:
+        Card(int nominal, string rank, char suit): cardNominal(nominal), cardRank(rank), cardSuit(suit)  {}
+        int    retNominal()const{ return cardNominal;}
+        string retRank()   const{return cardRank;}
+        char   retSuit()   const{return cardSuit;}
+        friend ostream& operator<<(ostream& os, const Card& c){
+            os << c.retRank() << c.retSuit();
+            return os;
+        }
+        
+    };
+    class BustException: public exception{
+        public:
+            const char* what() const noexcept override {
+                return "bust";
+            }
+        };
+    class Desk {
+    private:
+        vector<Card> cards;
+    public:
+        Desk() {
+            vector<pair<string,int>> ranks = {
+                {"2",2}, {"3",3}, {"4",4}, {"5",5}, {"6",6}, 
+                {"7",7}, {"8",8},{"9",9}, {"10", 10}, 
+                {"J", 10}, {"K", 10}, {"A", 11}, {"Q", 10}
+            };
+            char suits[] = {'S', 'H', 'D', 'C'};
+
+            for(int i = 0; i < 4; i++){
+                for(char s: suits){
+                    for (auto r : ranks){
+                        cards.emplace_back(r.second, r.first, s);
+                    }
+                }
+            } 
+            shuffle(cards.begin(), cards.end(), random_device());       
+        }
+        Card draw(){
+            Card c = cards.back();
+            if(cards.empty()) throw runtime_error("Deck empty");
+            cards.pop_back();
+            return c;
+        }
+    };
+    class Hand {
+    public:
+        vector<Card> cards;
+        void add(Card c){
+            cards.push_back(c);
+        }
+        bool bust(){
+            return summ() > 21;
+        }
+        int summ(){
+            int sum = 0;
+            int aces = 0;
+
+            for(auto &c:cards){
+                sum+= c.retNominal();
+                if(c.retRank() == "A") aces++;
+
+
+            }
+            while(sum > 21 && aces > 0 ){
+                sum -= 10;
+                aces--;
+            }
+            return sum;
+
+        }
+
+        
+    };
+    class Player{
+    public:
+        Hand hand;
+    };
+    class Dealer {
+    public: 
+        Hand hand;
+
+        auto shouldHit(){
+            return hand.summ() < 17;
+
+        }
+    };
+
+
+    
+    
+
+};
+
+
+
 class labinit {
 private:
-    lab2R lab;  
+    lab2R lab;
+    lab3R lab1;
 public:
     void lab3num1() {
         cout << "\n=== Задание №1===\n";
@@ -429,6 +534,57 @@ public:
     void lab3num2() {
         cout << "\n=== Задание №2===\n";
         lab2R::task2::run();  
+    }
+    void lab4num0(){
+        cout << "\n ====Лабораторная работа №4==== \n ";
+        lab3R::Desk desk;
+        lab3R::Player player;
+        lab3R::Dealer dealer;
+        try {
+            // geter card for player
+            player.hand.add(desk.draw());
+            player.hand.add(desk.draw());
+            //getter card for dealer
+            dealer.hand.add(desk.draw());
+            dealer.hand.add(desk.draw());
+            // player
+            while(true){
+                cout << "Игрок: " << player.hand.summ() << endl;
+
+                if(player.hand.bust()) throw lab3R::BustException();
+
+                int c;
+                cout << "взять карту(1) или пропуск(2): ";
+                cin >> c;
+
+                if(c == 1){
+                    player.hand.add(desk.draw());
+
+                } else if(c == 2){
+                    break;
+                } else{
+                    cout << "неверная комманда, попробуйте снова";
+                }
+
+            }
+            // dealer
+            while(dealer.shouldHit()){
+                dealer.hand.add(desk.draw());
+
+            }
+            int vals[2] = {player.hand.summ(), dealer.hand.summ()};
+
+            cout << "Значения: \n   Игрок:" << vals[0] << "   Дилер" << vals[1] << endl << "Итог: ";
+
+            if (vals[0] > 21)            cout <<  "мгновенное поражение \n";
+            else if (vals[1] > 21)       cout << "победа \n";
+            else if (vals[0] > vals[1])  cout << "победа\n";
+            else if (vals[0] == vals[1]) cout << "ничья \n";
+            else                         cout << "поражение\n";
+
+        } catch (lab3R::BustException&){
+            cout << "Не повезло, BustException";
+        }
     }
 };
 
@@ -454,22 +610,15 @@ int main() {
                 // break;
             }
             case 4: {
-                int tas;
-                //cout << "Лабораторная работа №4, выберите задание (1-3): ";
-                //cin >> tas;
-                // switch(tas) {
-                //     case 1: labs.lab2num1(); break;
-                //     case 2: labs.lab2num2(); break;
-                //     case 3: labs.lab2num3(); break;
-                //     default: cout << "Нет такого задания\n";
-                // }
-                cout << "отдел в разработке";
+
+                labs.lab4num0();
 
                 break;
             }
             default:
                 cout << "Неправильный номер, попробуйте снова\n";
         }
+
     }
     return 0;
 }
